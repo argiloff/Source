@@ -371,6 +371,29 @@ Source has no equivalent for.
     background-size: 18px 18px, 100% 100%;
 }
 
+/* The situation map; it brings its own legend, so the severity scale steps aside */
+.cm-map-picture {
+    display: block;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--cm-radius-sm);
+}
+
+.cm-map-picture img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cm-map:has(.cm-map-picture) .cm-map-legend {
+    display: none;
+}
+
+.cm-map:has(.cm-map-picture) .cm-map-footer:not(:has(.cm-map-cta:not([hidden]))) {
+    display: none;
+}
+
 .cm-map iframe {
     width: 100%;
     aspect-ratio: 16 / 9;

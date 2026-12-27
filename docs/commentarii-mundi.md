@@ -294,7 +294,9 @@ introducing a second mechanism.
 Per the brief, structured conflict data is a prepared integration point, not an
 invention.
 
-- **The map** renders a deliberate graticule surface and the (real) severity legend.
+- **The map** is the feature image of the conflict's tag (landing page: of the internal
+  tag `#commentarii-mundi`). The OSINT app draws it and sends it there. Without one the
+  theme renders a deliberate graticule surface and the (real) severity legend.
   No pins are ever generated server-side. Set `mapEmbedUrl` and the JavaScript swaps
   in an iframe, scoped to the current conflict via `?conflict={slug}`.
 - **"Quellen analysiert" / "Aktualisierung"** are hidden until `window.COMMENTARII.stats`
@@ -317,7 +319,7 @@ Stated plainly rather than papered over.
 1. **"128 Berichte diese Woche"** renders as "128 Berichte". Ghost's `count.posts` is a
    lifetime total; NQL cannot express a rolling week in a template. The label matches
    the number.
-2. **Map pins** are absent until a real map is embedded — see §6.
+2. **The map** is a still picture from the OSINT app; its places are not clickable — see §6.
 3. **Per-report source counts** are absent — see §6.
 4. **"Speichern"** from mockup 2 is not rendered. Ghost has no bookmark feature, so
    the button would do nothing. "Teilen" is real and uses Ghost's `#/share`.
