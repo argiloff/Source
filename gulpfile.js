@@ -17,7 +17,6 @@ const fs = require('fs');
 // postcss plugins
 const autoprefixer = require('autoprefixer');
 const cssnano = require('cssnano');
-const easyimport = require('postcss-easy-import');
 
 const REPO = 'TryGhost/Source';
 const REPO_READONLY = 'TryGhost/Source';
@@ -46,9 +45,10 @@ function hbs(done) {
 
 function css(done) {
     pump([
-        src('assets/css/screen.css', {sourcemaps: true}),
+        // Historia Arcana: our own file joins the upstream one, which stays untouched.
+        src(['assets/css/commentarii-mundi.css', 'assets/css/screen.css'], {sourcemaps: true}),
+        concat('screen.css'),
         postcss([
-            easyimport,
             autoprefixer(),
             cssnano()
         ]),
@@ -81,7 +81,8 @@ function zipper(done) {
             '!dist', '!dist/**',
             '!pnpm-debug.log',
             '!pnpm-lock.yaml',
-            '!pnpm-workspace.yaml',
+            // Keep pnpm-workspace.yaml so standalone installs inherit
+            // the supply-chain policy.
             '!AGENTS.md',
             '!CLAUDE.md',
             '!gulpfile.js'
