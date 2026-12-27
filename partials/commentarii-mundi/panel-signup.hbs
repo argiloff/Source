@@ -1,10 +1,14 @@
-{{!-- Newsletter. Same form as Source's email-subscription.hbs, with a German placeholder. --}}
+{{!-- Sign-up for the newsletter "Commentarii Mundi" only. Ghost finds it by that exact
+      name and refuses the sign-up when it is missing or archived. The label tells the
+      members apart in Ghost Admin. --}}
 {{#if @site.members_enabled}}
     {{#unless @member}}
         <section class="cm-panel is-signup">
             <h2 class="cm-panel-title">Updates erhalten</h2>
             <p>Die wichtigsten Updates zu globalen Konflikten direkt in Ihr Postfach.</p>
-            <form class="gh-form" data-members-form>
+            <form class="gh-form" data-members-form data-cm-signup>
+                <input type="hidden" value="Commentarii Mundi" data-members-newsletter>
+                <input type="hidden" value="Commentarii Mundi" data-members-label>
                 <input class="gh-form-input" id="cm-sidebar-email" name="email" type="email" placeholder="Ihre E-Mail-Adresse" aria-label="Ihre E-Mail-Adresse" required data-members-email>
                 <button class="gh-button" type="submit" aria-label="{{t "Subscribe"}}">
                     <span><span>{{t "Subscribe"}}</span></span>

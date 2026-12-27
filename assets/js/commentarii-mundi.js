@@ -241,6 +241,28 @@
         });
     }
 
+    /* Inside the publication the masthead leads to its own start page. */
+    function linkLogo() {
+        all('.gh-navigation-logo').forEach(function (logo) { logo.href = '/commentarii-mundi/'; });
+    }
+
+    /* Ghost's own sign-up window subscribes to Historia Arcana, so "Abonnieren" in the
+       masthead leads to our form. Capturing, because Ghost listens on the button itself. */
+    function linkSubscribe() {
+        var form = document.querySelector('[data-cm-signup]');
+        if (!form) return;
+        document.addEventListener('click', function (event) {
+            if (!event.target.closest('.gh-navigation [data-portal="signup"]')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            var burger = document.querySelector('.gh-navigation.is-open .gh-burger');
+            if (burger) burger.click();
+            var field = form.querySelector('[data-members-email]');
+            field.focus({preventScroll: true});
+            field.scrollIntoView({block: 'center', behavior: 'smooth'});
+        }, true);
+    }
+
     /* --- Feed: order, type, next page ---------------------------------------- */
 
     var feed = {order: 'new', type: ''};
@@ -480,6 +502,8 @@
         fillPlaces();
         foldTimeline();
         fillLinks();
+        linkLogo();
+        linkSubscribe();
         setupFeed();
         setupMore();
         drawWorld();

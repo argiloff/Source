@@ -280,6 +280,14 @@ stays legible as editorial information without becoming an upsell.
 `access-badge.hbs` extends the pattern already in Source's `post-card.hbs` rather than
 introducing a second mechanism.
 
+### Newsletter
+
+"Updates erhalten" subscribes to the Ghost newsletter named exactly `Commentarii Mundi`
+and sets a member label of the same name; "Abonnieren" in the masthead leads to that form.
+The newsletter must exist and be active, and its "Subscribe new members on signup" must be
+off, or sign-ups at Historia Arcana get it too. Someone who is already a member only
+receives a sign-in link and switches the newsletter on in their account.
+
 ---
 
 ## 6. Where the pictures and figures come from
