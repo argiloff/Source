@@ -1,0 +1,9 @@
+{{!-- Link to the methodology: the published page with slug "methodik", or
+      window.COMMENTARII.methodologyUrl. Hidden while neither exists. --}}
+{{#get "pages" filter="slug:methodik" fields="id,slug,url" limit="1" as |method|}}
+    {{#if method}}
+        {{#foreach method}}<a class="cm-button is-small" href="{{url}}">Quellen &amp; Methodik {{> "icons/arrow"}}</a>{{/foreach}}
+    {{else}}
+        <a class="cm-button is-small" data-cm-link="methodology" href="#" hidden>Quellen &amp; Methodik {{> "icons/arrow"}}</a>
+    {{/if}}
+{{/get}}

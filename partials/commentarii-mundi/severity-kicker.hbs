@@ -1,0 +1,23 @@
+{{!--
+    "● SCHWERWIEGENDER KONFLIKT" above the title of a conflict page. Like
+    conflict-severity.hbs it reads the rating from the newest report, and like it
+    shows nothing while the editors have not rated the conflict.
+
+    Parameters:
+    * conflictSlug — required
+--}}
+{{#get "posts" filter="tag:hash-commentarii-mundi+tag:{{conflictSlug}}" limit="1" include="tags" as |latest|}}
+    {{#foreach latest}}
+        {{#has tag="#schwerwiegend"}}
+            <p class="cm-kicker is-critical"><span class="cm-status-dot" aria-hidden="true"></span>Schwerwiegender Konflikt</p>
+        {{else}}
+            {{#has tag="#ernst"}}
+                <p class="cm-kicker is-serious"><span class="cm-status-dot" aria-hidden="true"></span>Ernster Konflikt</p>
+            {{else}}
+                {{#has tag="#beobachtung"}}
+                    <p class="cm-kicker is-watch"><span class="cm-status-dot" aria-hidden="true"></span>Unter Beobachtung</p>
+                {{/has}}
+            {{/has}}
+        {{/has}}
+    {{/foreach}}
+{{/get}}

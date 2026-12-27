@@ -1,315 +1,489 @@
 /* Commentarii Mundi
  *
- * Historia Arcana customisation — NOT part of upstream Ghost Source.
+ * Historia Arcana customisation — NOT part of upstream Ghost Source. gulp picks up
+ * every file in assets/js by itself.
  *
- * Picked up automatically by the existing gulp glob (assets/js/*.js), so adding
- * this file required no change to gulpfile.js.
- *
- * Everything here is progressive enhancement over server-rendered markup:
- *   - marks the active conflict filter
- *   - tallies conflict severity into the "Aktuelle Lage" bars
- *   - dedupes derived region tags
- *   - swaps the map placeholder for a configured embed
- *
- * All of it no-ops cleanly when the relevant markup is absent, so it costs
- * nothing on ordinary Historia Arcana pages.
+ * Everything here improves markup that Ghost has already rendered: it colours the
+ * world map, counts sources and places, sorts and filters the feed. Nothing is
+ * invented: a part without data stays hidden. Without our markup it does nothing.
  */
 
 (function () {
     'use strict';
 
-    /* Integration config.
-       Lives on window rather than in theme settings because Ghost caps
-       config.custom at 20 entries and upstream Source already uses 19 — the one
-       remaining slot went to the conflict roster, which must be server-rendered.
-       Set this in Ghost Admin → Code injection → Site header, or have the OSINT
-       backend write it there:
-
-         window.COMMENTARII = {
-           aboutUrl:       '/commentarii-mundi/ueber/',
-           methodologyUrl: '/commentarii-mundi/methodik/',
-           mapPageUrl:     '/commentarii-mundi/karte/',
-           mapEmbedUrl:    'https://osint.example.org/embed',
-           regionPages:    true,   // only once region channels exist in routes.yaml
-           stats: { sources: '1.348', interval: '24h' }
-         };
-
-       Every consumer below is a slot that stays hidden until a value exists, so an
-       unconfigured install shows nothing rather than a broken link or a fake number. */
+    /* Optional, set in Ghost Admin → Code injection:
+       window.COMMENTARII = {aboutUrl, methodologyUrl, stats: {sources}} */
     var CONFIG = window.COMMENTARII || {};
+    var SEVERITY_COLORS = {critical: '#dc3427', serious: '#ef7215', watch: '#f2b705'};
+    var UNRATED = '#8d4a2b';
 
-    function reveal(el) {
-        el.hidden = false;
-        el.removeAttribute('hidden');
+    /* Conflicts that are not one country. Every other conflict is found by its
+       address: "sudan" is the country whose German name is Sudan. */
+    var AREAS = {
+        'naher-osten': ['IL', 'PS', 'LB', 'SY'],
+        gaza: ['PS'],
+        sahel: ['ML', 'BF', 'NE'],
+        'dr-kongo': ['CD']
+    };
+
+    function all(selector, root) {
+        return Array.prototype.slice.call((root || document).querySelectorAll(selector));
     }
 
-    /* Auxiliary links (Über / Methodik / Karte). */
-    var LINK_KEYS = {about: 'aboutUrl', methodology: 'methodologyUrl', map: 'mapPageUrl'};
-
-    function fillLinks() {
-        document.querySelectorAll('[data-cm-link]').forEach(function (link) {
-            var url = CONFIG[LINK_KEYS[link.getAttribute('data-cm-link')]];
-            if (!url) return;
-
-            link.setAttribute('href', url);
-            reveal(link);
-        });
+    function toSlug(name) {
+        return name.toLowerCase()
+            .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+            .normalize('NFD').replace(/[̀-ͯ]/g, '')
+            .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     }
 
-    /* Hero stats the theme cannot derive from Ghost. */
-    function fillStats() {
-        var stats = CONFIG.stats || {};
-
-        document.querySelectorAll('[data-cm-stat]').forEach(function (stat) {
-            var value = stats[stat.getAttribute('data-cm-stat')];
-            var valueEl = stat.querySelector('[data-cm-stat-value]');
-            if (!value || !valueEl) return;
-
-            valueEl.textContent = value;
-            reveal(stat);
-        });
+    function severityOf(root) {
+        var marker = root && root.querySelector('[data-cm-severity]');
+        return marker ? marker.getAttribute('data-cm-severity') : null;
     }
 
-    /* Active filter pill.
-       Resolved here rather than in Handlebars: comparing the current slug against
-       a partial parameter would need a parent-scope lookup across two nested block
-       frames, whose depth differs between {{#get}} and {{#foreach}}. */
-    function markActiveFilter() {
-        document.querySelectorAll('[data-cm-filters]').forEach(function (nav) {
-            var active = nav.getAttribute('data-cm-active') || 'all';
-            var pill = nav.querySelector('[data-cm-filter="' + CSS.escape(active) + '"]');
-            if (!pill) return;
+    /* --- Sources of a report ------------------------------------------------ */
 
-            pill.classList.add('is-active');
-            pill.setAttribute('aria-current', 'page');
-        });
+    var HEADING = /^\s*(Quellenapparat|Quellen)\s*:?\s*/;
+
+    function dateOf(text, word) {
+        var match = new RegExp(word + '(?: am)? (\\d{4})-(\\d\\d)-(\\d\\d)').exec(text);
+        return match ? {iso: match.slice(1).join('-'), text: match[3] + '.' + match[2] + '.' + match[1]} : null;
     }
 
-    /* "Aktuelle Lage" — count the severity markers the Top Konflikte panel already
-       rendered. Nothing is invented client-side; if there are no markers the panel
-       stays hidden rather than showing three zeroes. */
-    function fillSituationPanel() {
-        var panel = document.querySelector('[data-cm-situation]');
-        if (!panel) return;
-
-        var markers = document.querySelectorAll('.cm-rank-list [data-cm-severity]');
-        if (!markers.length) return;
-
-        var counts = {critical: 0, serious: 0, watch: 0};
-        markers.forEach(function (marker) {
-            var severity = marker.getAttribute('data-cm-severity');
-            if (Object.prototype.hasOwnProperty.call(counts, severity)) {
-                counts[severity] += 1;
-            }
-        });
-
-        var max = Math.max(counts.critical, counts.serious, counts.watch);
-        if (max === 0) return;
-
-        panel.querySelectorAll('[data-cm-situation-row]').forEach(function (row) {
-            var value = counts[row.getAttribute('data-cm-situation-row')] || 0;
-            var valueEl = row.querySelector('[data-cm-situation-value]');
-            var barEl = row.querySelector('[data-cm-situation-bar]');
-
-            if (valueEl) valueEl.textContent = value;
-            if (barEl) barEl.style.width = Math.round((value / max) * 100) + '%';
-        });
-
-        reveal(panel);
+    /* "Ukrajinska Prawda (ukrainische Nachrichtenseite, Telegram) — https://…,
+       veröffentlicht 2026-12-27, abgerufen 2026-12-27" */
+    function parseSource(text) {
+        var match = /^\s*(?:-\s+)?(.+?)\s+—\s+(https?:\/\/[^\s,]+)/.exec(text);
+        if (!match) return null;
+        var label = /^(.*?)\s*\(([^()]*)\)$/.exec(match[1]);
+        var notes = label ? label[2].split(/,\s*/) : [];
+        return {
+            name: label ? label[1] : match[1],
+            medium: notes.length > 1 ? notes.pop() : '',
+            note: notes.join(', '),
+            url: match[2],
+            date: dateOf(text, 'veröffentlicht') || dateOf(text, 'abgerufen')
+        };
     }
 
-    /* Derived regions.
-       regions.hbs renders every tag from the conflict's recent reports, duplicates
-       and all, because Handlebars cannot dedupe. Strip the editorial vocabulary and
-       the conflict's own tag, keep first occurrences, and reveal the section only if
-       anything is left.
-
-       Internal tags (#commentarii-mundi, the severity markers) are already excluded
-       by {{#foreach tags}}, which defaults to public visibility; the hash- guard
-       below is belt and braces. */
-    var EDITORIAL_TAGS = [
-        'update',
-        'analyse',
-        'analysis',
-        'hintergrund',
-        'background'
-    ];
-
-    function dedupeRegions() {
-        document.querySelectorAll('[data-cm-regions]').forEach(function (section) {
-            var conflict = section.getAttribute('data-cm-region-conflict');
-            var list = section.querySelector('[data-cm-region-list]');
-            if (!list) return;
-
-            var seen = Object.create(null);
-            var kept = 0;
-
-            list.querySelectorAll('[data-cm-region]').forEach(function (item) {
-                var slug = item.getAttribute('data-cm-region');
-                var drop = !slug ||
-                    slug === conflict ||
-                    EDITORIAL_TAGS.indexOf(slug) !== -1 ||
-                    slug.indexOf('hash-') === 0 ||
-                    seen[slug];
-
-                if (drop) {
-                    item.remove();
-                    return;
-                }
-
-                seen[slug] = true;
-                kept += 1;
-            });
-
-            if (kept > 0) reveal(section);
-        });
-    }
-
-    /* Nested region URLs, matching the /commentarii-mundi/{conflict}/{region}/
-       channels in routes.yaml. Regions are the one level whose URL is assembled
-       client-side, because the conflict slug and the region slug live in different
-       Handlebars block frames.
-
-       Opt-in via regionPages: region channels are commented out in routes.yaml by
-       default, and rewriting to a route that does not exist would turn every region
-       link into a 404. Without it the links keep Ghost's /tag/{slug}/ URL. */
-    function nestRegionUrls() {
-        if (CONFIG.regionPages !== true) return;
-
-        document.querySelectorAll('[data-cm-regions]').forEach(function (section) {
-            var conflict = section.getAttribute('data-cm-region-conflict');
-            if (!conflict) return;
-
-            section.querySelectorAll('[data-cm-region]').forEach(function (item) {
-                var link = item.querySelector('a');
-                var slug = item.getAttribute('data-cm-region');
-                if (!link || !slug) return;
-
-                link.setAttribute('href', '/commentarii-mundi/' + conflict + '/' + slug + '/');
-            });
-        });
-    }
-
-    /* Conflict map.
-       The server never renders pins. When an embed URL is configured, replace the
-       placeholder surface with the external map; otherwise leave the placeholder. */
-    function mountMap() {
-        var src = CONFIG.mapEmbedUrl;
-        if (!src) return;
-
-        document.querySelectorAll('[data-cm-map]').forEach(function (map) {
-            var surface = map.querySelector('[data-cm-map-surface]');
-            if (!surface) return;
-
-            var scope = map.getAttribute('data-cm-map-scope');
-            var url;
-
-            try {
-                url = new URL(src, window.location.origin);
-            } catch (e) {
-                return;
-            }
-
-            if (scope) url.searchParams.set('conflict', scope);
-
-            var frame = document.createElement('iframe');
-            frame.src = url.toString();
-            frame.loading = 'lazy';
-            frame.title = 'Interaktive Konfliktkarte';
-            frame.setAttribute('referrerpolicy', 'no-referrer');
-
-            surface.replaceWith(frame);
-        });
-    }
-
-    /* "Auf einen Blick" rows whose value came out empty.
-       Some rows cannot be gated in Handlebars — the regions row depends on the post
-       having a second PUBLIC tag, but tags.length counts internal tags too. Rather
-       than render a row with an empty value, drop it here. */
-    function pruneEmptyFacts() {
-        document.querySelectorAll('[data-cm-fact-optional]').forEach(function (fact) {
-            var value = fact.querySelector('.cm-fact-value');
-            if (!value || value.textContent.trim() === '') fact.remove();
-        });
-    }
-
-    /* Table of contents.
-       Ghost exposes no outline for a post, so the list is built from the rendered
-       headings. Needs at least two, otherwise the panel is not worth its space. */
-    function buildToc() {
-        var toc = document.querySelector('[data-cm-toc]');
-        var content = document.querySelector('[data-cm-content]');
-        if (!toc || !content) return;
-
-        var list = toc.querySelector('[data-cm-toc-list]');
-        var headings = content.querySelectorAll('h2, h3');
-        if (!list || headings.length < 2) return;
-
-        var counter = 0;
-        var used = Object.create(null);
-
-        headings.forEach(function (heading) {
-            var text = heading.textContent.trim();
-            if (!text) return;
-
-            if (!heading.id) {
-                var base = 'cm-' + text.toLowerCase()
-                    .replace(/[^\p{Letter}\p{Number}]+/gu, '-')
-                    .replace(/^-+|-+$/g, '');
-                var id = base || 'cm-abschnitt';
-                var n = 2;
-                while (used[id] || document.getElementById(id)) {
-                    id = base + '-' + n++;
-                }
-                heading.id = id;
-            }
-            used[heading.id] = true;
-
-            var isSub = heading.tagName === 'H3';
-            var item = document.createElement('li');
-            item.className = 'cm-toc-item' + (isSub ? ' is-sub' : '');
-
-            var link = document.createElement('a');
-            link.className = 'cm-toc-link';
-            link.href = '#' + heading.id;
-
-            if (!isSub) {
-                counter += 1;
-                var number = document.createElement('span');
-                number.className = 'cm-toc-number';
-                number.textContent = counter + '.';
-                link.appendChild(number);
+    /* The source list at the end of a report: a heading with a list, or in older
+       reports a single paragraph. `nodes` is what to take out of the text. */
+    function readSources(root) {
+        var found = {sources: [], nodes: []};
+        all('h2, h3, h4, p', root).some(function (node) {
+            var heading = HEADING.exec(node.textContent);
+            if (!heading) return false;
+            var next = node.nextElementSibling;
+            var texts;
+            if (node.textContent.trim() === heading[0].trim() && next && next.matches('ul, ol')) {
+                texts = all('li', next).map(function (li) { return li.textContent; });
+                found.nodes = [node, next];
+            } else if (node.tagName === 'P') {
+                texts = node.textContent.slice(heading[0].length).split(/\s-\s(?=[^—]+—\s*https?:)/);
+                found.nodes = [node];
             } else {
-                link.appendChild(document.createElement('span'));
+                return false;
             }
+            found.sources = texts.map(parseSource).filter(Boolean);
+            // An unreadable entry must not vanish from the article.
+            if (found.sources.length !== texts.length) found.nodes = [];
+            return true;
+        });
+        return found;
+    }
 
-            var label = document.createElement('span');
-            label.textContent = text;
-            link.appendChild(label);
+    function plural(n, one, many) {
+        return n + ' ' + (n === 1 ? one : many);
+    }
 
-            var chevron = document.createElement('span');
-            chevron.className = 'cm-toc-chevron';
-            chevron.setAttribute('aria-hidden', 'true');
-            chevron.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentcolor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.375 5.625 5.625L7.5 15.625"/></svg>';
-            link.appendChild(chevron);
+    function namesOf(card) {
+        var text = card.querySelector('[data-cm-report-text]');
+        if (!text) return [];
+        return readSources(text.content).sources.map(function (s) { return s.name; });
+    }
 
+    function unique(values) {
+        return values.filter(function (v, i) { return values.indexOf(v) === i; });
+    }
+
+    function countSources(root) {
+        all('[data-cm-report]', root).forEach(function (card) {
+            var slot = card.querySelector('[data-cm-sources]');
+            var count = unique(namesOf(card)).length;
+            if (!slot || !count) return;
+            slot.querySelector('[data-cm-sources-value]').textContent = plural(count, 'Quelle', 'Quellen');
+            slot.hidden = false;
+        });
+    }
+
+    function buildEvidence() {
+        var content = document.querySelector('[data-cm-content]');
+        var list = document.querySelector('[data-cm-evidence]');
+        if (!content || !list) return;
+        var found = readSources(content);
+        if (!found.sources.length || !found.nodes.length) return;
+
+        found.sources.forEach(function (source) {
+            var item = document.createElement('li');
+            var link = document.createElement('a');
+            link.href = source.url;
+            link.target = '_blank';
+            link.rel = 'noopener nofollow';
+            link.textContent = source.name;
             item.appendChild(link);
+            [source.note, source.medium].forEach(function (text) {
+                var cell = document.createElement('span');
+                cell.textContent = text;
+                item.appendChild(cell);
+            });
+            var time = document.createElement('time');
+            if (source.date) {
+                time.dateTime = source.date.iso;
+                time.textContent = source.date.text;
+            }
+            item.appendChild(time);
             list.appendChild(item);
         });
+        found.nodes.forEach(function (node) { node.remove(); });
+        document.querySelector('[data-cm-evidence-count]').textContent =
+            plural(found.sources.length, 'Beleg', 'Belege');
+        list.hidden = false;
+    }
 
-        if (list.children.length) reveal(toc);
+    /* --- Figures and panels ------------------------------------------------- */
+
+    function fillStat(key, value) {
+        var stat = document.querySelector('[data-cm-stat="' + key + '"]');
+        if (!stat || !value) return;
+        stat.querySelector('[data-cm-stat-value]').textContent = value;
+        stat.hidden = false;
+    }
+
+    function fillSourceStat() {
+        var names = [];
+        all('.cm-report[data-cm-report]').forEach(function (card) { names = names.concat(namesOf(card)); });
+        fillStat('sources', (CONFIG.stats && CONFIG.stats.sources) || unique(names).length);
+    }
+
+    function fillSituation() {
+        var panel = document.querySelector('[data-cm-situation]');
+        var markers = all('.cm-rank-list [data-cm-severity]');
+        if (!panel || !markers.length) return;
+        all('[data-cm-situation-row]', panel).forEach(function (row) {
+            var count = markers.filter(function (m) {
+                return m.getAttribute('data-cm-severity') === row.getAttribute('data-cm-situation-row');
+            }).length;
+            row.querySelector('[data-cm-bar-value]').textContent = count;
+            row.querySelector('[data-cm-bar]').style.setProperty('--cm-share', (count / markers.length) * 100 + '%');
+        });
+        panel.hidden = false;
+    }
+
+    /* The internal tags "#Ort: Kyjiw" become "Kyjiw ▬▬▬ 2". */
+    function fillPlaces() {
+        var panel = document.querySelector('[data-cm-places]');
+        if (!panel) return;
+        var counts = {};
+        all('[data-cm-place]', panel).forEach(function (item) {
+            var name = item.textContent.replace(/^\s*#Ort:\s*/i, '').trim();
+            if (name) counts[name] = (counts[name] || 0) + 1;
+        });
+        var names = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+        if (!names.length) return;
+
+        var list = panel.querySelector('[data-cm-place-list]');
+        list.textContent = '';
+        names.slice(0, 6).forEach(function (name) {
+            var item = document.createElement('li');
+            var label = document.createElement('span');
+            var value = document.createElement('b');
+            var bar = document.createElement('i');
+            label.textContent = name;
+            value.textContent = counts[name];
+            bar.style.setProperty('--cm-share', (counts[name] / counts[names[0]]) * 100 + '%');
+            bar.style.setProperty('--cm-severity', counts[name] > 1 ? '#8f2419' : '#c9702f');
+            item.append(label, value, bar);
+            list.appendChild(item);
+        });
+        fillStat('places', names.length);
+        panel.hidden = false;
+    }
+
+    function foldTimeline() {
+        var panel = document.querySelector('[data-cm-timeline]');
+        if (!panel) return;
+        var rest = all('.cm-timeline li', panel).slice(4);
+        var button = panel.querySelector('[data-cm-timeline-more]');
+        if (!rest.length) return;
+        rest.forEach(function (item) { item.style.display = 'none'; });
+        button.hidden = false;
+        button.addEventListener('click', function () {
+            rest.forEach(function (item) { item.style.display = ''; });
+            button.remove();
+        });
+    }
+
+    function pruneFacts() {
+        all('[data-cm-fact-optional]').forEach(function (fact) {
+            if (!fact.querySelector('dd').textContent.trim()) fact.remove();
+        });
+    }
+
+    function fillLinks() {
+        var about = document.querySelector('[data-cm-about]') ? '#ueber' : null;
+        var urls = {about: CONFIG.aboutUrl || about, methodology: CONFIG.methodologyUrl};
+        all('[data-cm-link]').forEach(function (link) {
+            var url = urls[link.getAttribute('data-cm-link')];
+            if (!url) return;
+            link.href = url;
+            link.hidden = false;
+        });
+    }
+
+    /* --- Feed: order, type, next page ---------------------------------------- */
+
+    var feed = {order: 'new', type: ''};
+
+    function applyFeed() {
+        var list = document.querySelector('[data-cm-reports]');
+        if (!list) return;
+        var cards = all('[data-cm-report]', list);
+        var sign = feed.order === 'old' ? 1 : -1;
+        cards.sort(function (a, b) {
+            return sign * a.getAttribute('data-cm-date').localeCompare(b.getAttribute('data-cm-date'));
+        });
+        var shown = 0;
+        cards.forEach(function (card) {
+            var type = card.querySelector('[data-cm-type]');
+            var fits = !feed.type || (type && type.getAttribute('data-cm-type') === feed.type);
+            card.hidden = !fits;
+            if (fits) shown += 1;
+            list.appendChild(card);
+        });
+        var none = document.querySelector('[data-cm-none]');
+        if (none) none.hidden = shown > 0;
+    }
+
+    function setupFeed() {
+        if (!document.querySelector('[data-cm-reports]')) return;
+        all('[data-cm-sort]').forEach(function (sort) {
+            sort.hidden = false;
+            sort.querySelector('select').addEventListener('change', function (event) {
+                feed.order = event.target.value;
+                applyFeed();
+            });
+        });
+        all('[data-cm-types]').forEach(function (group) {
+            var buttons = all('[data-cm-type-filter]', group);
+            group.hidden = false;
+            buttons.forEach(function (button) {
+                button.addEventListener('click', function () {
+                    feed.type = button.getAttribute('data-cm-type-filter');
+                    buttons.forEach(function (b) {
+                        b.classList.toggle('is-active', b === button);
+                        b.setAttribute('aria-pressed', String(b === button));
+                    });
+                    applyFeed();
+                });
+            });
+        });
+    }
+
+    function setupMore() {
+        var link = document.querySelector('[data-cm-more]');
+        var list = document.querySelector('[data-cm-reports]');
+        if (!link || !list) return;
+        var busy = false;
+        link.addEventListener('click', function (event) {
+            event.preventDefault();
+            if (busy) return;
+            busy = true;
+            fetch(link.href).then(function (res) {
+                if (!res.ok) throw new Error(res.status);
+                return res.text();
+            }).then(function (html) {
+                var page = new DOMParser().parseFromString(html, 'text/html');
+                all('[data-cm-reports] > [data-cm-report]', page).forEach(function (card) {
+                    list.appendChild(document.importNode(card, true));
+                });
+                countSources(list);
+                drawLocators(list);
+                applyFeed();
+                var next = page.querySelector('[data-cm-more]');
+                if (next) link.href = next.getAttribute('href');
+                else link.parentNode.remove();
+                busy = false;
+            }).catch(function () {
+                window.location.href = link.href;
+            });
+        });
+    }
+
+    /* --- World map ----------------------------------------------------------- */
+
+    var world = null;
+
+    function loadWorld(url) {
+        if (!world) {
+            world = fetch(url).then(function (res) {
+                if (!res.ok) throw new Error(res.status);
+                return res.text();
+            }).then(function (text) {
+                return new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+            });
+        }
+        return world.then(function (svg) { return document.importNode(svg, true); });
+    }
+
+    function countriesOf(svg, slug) {
+        var area = AREAS[slug];
+        return all('path', svg).filter(function (path) {
+            return area ?
+                area.indexOf(path.getAttribute('data-c')) !== -1 :
+                toSlug(path.getAttribute('data-n') || '') === slug;
+        });
+    }
+
+    function paint(paths, color) {
+        paths.forEach(function (path) {
+            path.setAttribute('fill', color);
+            path.setAttribute('data-cm-hot', '');
+            path.parentNode.appendChild(path);
+        });
+    }
+
+    /* In map units, over all given countries. */
+    function boundsOf(paths) {
+        var boxes = paths.map(function (path) { return path.getBBox(); });
+        var x = Math.min.apply(null, boxes.map(function (b) { return b.x; }));
+        var y = Math.min.apply(null, boxes.map(function (b) { return b.y; }));
+        var right = Math.max.apply(null, boxes.map(function (b) { return b.x + b.width; }));
+        var bottom = Math.max.apply(null, boxes.map(function (b) { return b.y + b.height; }));
+        return {x: x, y: y, w: right - x, h: bottom - y};
+    }
+
+    function overlap(a, b) {
+        var w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        var h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        return w > 0 && h > 0 ? w * h : 0;
+    }
+
+    /* Each plate goes to the free side of its country, biggest conflict first. */
+    function placePlates(surface, svg, spots) {
+        all('.cm-pin, .cm-leader', surface).forEach(function (node) { node.remove(); });
+        var width = surface.clientWidth;
+        var height = svg.getBoundingClientRect().height;
+        var matrix = svg.getScreenCTM();
+        var origin = surface.getBoundingClientRect();
+        var pins = spots.map(function (spot) {
+            var box = boundsOf(spot.paths);
+            return {
+                x: (box.x + box.w / 2) * matrix.a + matrix.e - origin.left,
+                y: (box.y + box.h / 2) * matrix.d + matrix.f - origin.top
+            };
+        });
+        var taken = pins.map(function (p) { return {x: p.x - 14, y: p.y - 14, w: 28, h: 28}; });
+
+        spots.forEach(function (spot, i) {
+            var pin = pins[i];
+            var w = spot.plate.offsetWidth;
+            var h = spot.plate.offsetHeight;
+            var best = null;
+            [[-1, -1], [-1, 0], [1, 0], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1]].forEach(function (side, rank) {
+                var box = {
+                    x: pin.x + side[0] * (w / 2 + 30) - w / 2,
+                    y: pin.y + side[1] * (h / 2 + (side[0] ? 16 : 34)) - h / 2,
+                    w: w,
+                    h: h
+                };
+                var x = Math.max(6, Math.min(width - w - 6, box.x));
+                var y = Math.max(6, Math.min(height - h - 6, box.y));
+                var cost = rank + 3 * (Math.abs(x - box.x) + Math.abs(y - box.y));
+                box.x = x;
+                box.y = y;
+                taken.forEach(function (other) { cost += overlap(box, other); });
+                if (!best || cost < best.cost) best = {box: box, cost: cost};
+            });
+            taken.push(best.box);
+            spot.plate.style.left = best.box.x + 'px';
+            spot.plate.style.top = best.box.y + 'px';
+
+            var dx = best.box.x + w / 2 - pin.x;
+            var dy = best.box.y + h / 2 - pin.y;
+            var leader = document.createElement('span');
+            leader.className = 'cm-leader';
+            leader.style.left = pin.x + 'px';
+            leader.style.top = pin.y + 'px';
+            leader.style.width = Math.hypot(dx, dy) + 'px';
+            leader.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
+            var dot = document.createElement('span');
+            dot.className = 'cm-pin';
+            dot.style.left = pin.x + 'px';
+            dot.style.top = pin.y + 'px';
+            surface.append(leader, dot);
+        });
+    }
+
+    function drawWorld() {
+        var surface = document.querySelector('[data-cm-world]');
+        if (!surface) return;
+        loadWorld(surface.getAttribute('data-cm-world')).then(function (svg) {
+            svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+            svg.setAttribute('aria-hidden', 'true');
+            surface.querySelector('img').replaceWith(svg);
+            var spots = [];
+            all('[data-cm-plate]', surface).forEach(function (plate) {
+                var paths = countriesOf(svg, plate.getAttribute('data-cm-plate'));
+                // No such country: the plate has no place on the map, its page stays
+                // reachable through the pills and the cards.
+                if (!paths.length) return plate.remove();
+                paint(paths, SEVERITY_COLORS[severityOf(plate)] || UNRATED);
+                spots.push({plate: plate, paths: paths});
+            });
+            surface.classList.add('is-ready');
+            var place = function () { placePlates(surface, svg, spots); };
+            place();
+            new ResizeObserver(place).observe(surface);
+            if (document.fonts) document.fonts.ready.then(place);
+        }).catch(function () { /* The picture and the plates below it stay. */ });
+    }
+
+    function drawLocators(root) {
+        all('[data-cm-locator]:empty', root).forEach(function (box) {
+            loadWorld(box.getAttribute('data-cm-world-src')).then(function (svg) {
+                box.textContent = '';
+                box.appendChild(svg);
+                var paths = countriesOf(svg, box.getAttribute('data-cm-locator'));
+                if (paths.length) {
+                    paint(paths, '#a83222');
+                    var b = boundsOf(paths);
+                    var w = Math.max(b.w * 2.4, b.h * 1.8 * 16 / 9);
+                    svg.setAttribute('viewBox', [b.x + b.w / 2 - w / 2, b.y + b.h / 2 - w * 9 / 32, w, w * 9 / 16].join(' '));
+                }
+                svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+                svg.setAttribute('aria-hidden', 'true');
+            }).catch(function () { /* The plain surface stays. */ });
+        });
     }
 
     function init() {
-        pruneEmptyFacts();
-        buildToc();
-        markActiveFilter();
-        dedupeRegions();
-        nestRegionUrls();
-        fillSituationPanel();
+        if (!document.querySelector('.cm-page')) return;
+        all('[data-cm-short]').forEach(function (node) {
+            node.textContent = node.textContent.replace(/-/g, ' ');
+        });
+        pruneFacts();
+        countSources(document);
+        fillSourceStat();
+        buildEvidence();
+        fillSituation();
+        fillPlaces();
+        foldTimeline();
         fillLinks();
-        fillStats();
-        mountMap();
+        setupFeed();
+        setupMore();
+        drawWorld();
+        drawLocators(document);
     }
 
     if (document.readyState === 'loading') {

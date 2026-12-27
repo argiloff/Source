@@ -1,0 +1,5 @@
+{{!-- Next page of a report list. Needs the route's pagination. A plain link; the
+      JavaScript loads the page into the list instead. --}}
+{{#if pagination.next}}
+    <div class="cm-more"><a class="cm-button" data-cm-more href="{{page_url pagination.next}}">Weitere Berichte laden</a></div>
+{{/if}}

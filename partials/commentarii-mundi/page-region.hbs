@@ -4,37 +4,23 @@
     {{#get}} does not resolve inline partials. Called with the route context.
 --}}
 {{#tag}}
-    {{> "commentarii-mundi/hero"
-        heroTitle=name
-        heroSubtitle="Region"
-        heroText=description
-        mapScope=slug}}
+    {{> "commentarii-mundi/hero-conflict" isRegion=true}}
 {{/tag}}
 
 <main class="cm-main gh-outer">
-    <div class="cm-main-inner gh-inner">
-
-        {{#tag}}
-            {{> "commentarii-mundi/breadcrumb" regionName=name}}
-        {{/tag}}
-
+    <div class="gh-inner">
         <div class="cm-layout">
-            <div class="cm-layout-primary">
+            <div>
                 {{#if posts}}
-                    <div class="cm-report-list gh-feed">
-                        {{#foreach posts}}
-                            {{> "commentarii-mundi/report-card" lazyLoad=true}}
-                        {{/foreach}}
+                    <div class="cm-report-list" data-cm-reports>
+                        {{#foreach posts}}{{> "commentarii-mundi/report-card"}}{{/foreach}}
                     </div>
+                    {{> "commentarii-mundi/more"}}
                 {{else}}
-                    <p class="cm-empty is-body">
-                        Für diese Region liegen noch keine Berichte vor.
-                    </p>
+                    <p class="cm-empty">Für diese Region liegen noch keine Berichte vor.</p>
                 {{/if}}
             </div>
-
-            {{> "commentarii-mundi/sidebar" showSituation=false}}
+            {{> "commentarii-mundi/sidebar"}}
         </div>
-
     </div>
 </main>

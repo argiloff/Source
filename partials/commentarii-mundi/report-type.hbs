@@ -1,19 +1,10 @@
-{{!--
-    Editorial report type badge (Update / Analyse / Hintergrund).
-
-    Driven purely by Ghost tags, per the Commentarii Mundi tag vocabulary.
-    Renders nothing when a report carries none of them.
-
-    Must be called from inside a post context.
---}}
-{{#has tag="update"}}
-    <span class="cm-report-meta-item">{{> "commentarii-mundi/icons/tag"}}Update</span>
+{{!-- Analyse, Hintergrund or, without such a tag, Update. Needs a post context. --}}
+{{#has tag="analyse, analysis"}}
+    <span class="cm-chip" data-cm-type="analyse">Analyse</span>
 {{else}}
-    {{#has tag="analyse, analysis"}}
-        <span class="cm-report-meta-item">{{> "commentarii-mundi/icons/tag"}}Analyse</span>
+    {{#has tag="hintergrund, background"}}
+        <span class="cm-chip" data-cm-type="analyse">Hintergrund</span>
     {{else}}
-        {{#has tag="hintergrund, background"}}
-            <span class="cm-report-meta-item">{{> "commentarii-mundi/icons/tag"}}Hintergrund</span>
-        {{/has}}
+        <span class="cm-chip" data-cm-type="update">Update</span>
     {{/has}}
 {{/has}}

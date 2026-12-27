@@ -1,41 +1,25 @@
 {{!--
-    Commentarii Mundi hero: identity on the left, conflict map on the right.
+    Hero of the landing page and of the report archive: identity left, world map right.
 
     Parameters:
-    * heroTitle    — required
-    * heroSubtitle — optional kicker line under the title
-    * heroText     — optional intro paragraph
-    * mapScope     — optional conflict slug to scope the map to
-    * showAbout    — pass true to render the "Über Commentarii Mundi" slot, whose
-                     href comes from window.COMMENTARII.aboutUrl
-    * showStats    — pass true on the landing page
-
-    The dark band is scoped to .cm-hero and never touches Source's own header
-    components, so the Historia Arcana homepage is unaffected.
+    * heroTitle, heroSubtitle, heroText
+    * showAbout — the "Über Commentarii Mundi" button; it needs somewhere to go, see
+                  the JavaScript (the page's own text, or window.COMMENTARII.aboutUrl)
+    * showStats
 --}}
-<header class="cm-hero gh-outer">
+<header class="cm-page cm-hero gh-outer">
     <div class="cm-hero-inner gh-inner">
-
         <div class="cm-hero-identity">
-            <p class="cm-hero-eyebrow">{{@site.title}}</p>
-            <h1 class="cm-hero-title is-title">{{heroTitle}}</h1>
-            {{#if heroSubtitle}}
-                <p class="cm-hero-subtitle is-title">{{heroSubtitle}}</p>
-            {{/if}}
-            {{#if heroText}}
-                <p class="cm-hero-text is-body">{{heroText}}</p>
-            {{/if}}
+            <h1 class="cm-hero-title">{{heroTitle}}</h1>
+            <p class="cm-hero-subtitle">{{heroSubtitle}}</p>
+            <p class="cm-hero-text">{{heroText}}</p>
             {{#if showAbout}}
-                <a class="cm-hero-cta" data-cm-link="about" href="#" hidden>Über Commentarii Mundi {{> "icons/arrow"}}</a>
+                <a class="cm-button is-invert" data-cm-link="about" href="#ueber" hidden>Über Commentarii Mundi {{> "icons/arrow"}}</a>
             {{/if}}
             {{#if showStats}}
                 {{> "commentarii-mundi/stats"}}
             {{/if}}
         </div>
-
-        <div class="cm-hero-map">
-            {{> "commentarii-mundi/map" scope=mapScope}}
-        </div>
-
+        {{> "commentarii-mundi/world"}}
     </div>
 </header>

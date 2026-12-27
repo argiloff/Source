@@ -1,0 +1,61 @@
+{{!--
+    Hero of a conflict (or region) page: name and figures left, situation map right.
+    Needs a tag context.
+
+    The map is the tag's feature image, drawn and sent by the OSINT app. Until there
+    is one, the country itself is shown, never an empty box.
+
+    Parameters:
+    * isRegion — a region has no rating and no conflict level in the breadcrumb
+--}}
+<header class="cm-page cm-hero is-conflict gh-outer">
+    <div class="cm-hero-inner gh-inner">
+        <div class="cm-hero-identity">
+            {{#if isRegion}}
+                {{> "commentarii-mundi/breadcrumb" regionName=name}}
+            {{else}}
+                {{> "commentarii-mundi/breadcrumb" conflictName=name}}
+                {{> "commentarii-mundi/severity-kicker" conflictSlug=slug}}
+            {{/if}}
+            <h1 class="cm-hero-title">{{name}}</h1>
+            <p class="cm-hero-text">{{#if description}}{{description}}{{else}}Lagekarte, Chronologie und alle Berichte. Jede Meldung ist mit ihren Quellen belegt.{{/if}}</p>
+            <ul class="cm-stats">
+                {{#get "posts" filter="tag:hash-commentarii-mundi+tag:{{slug}}" fields="id" limit="1"}}
+                    <li class="cm-stat">
+                        {{> "commentarii-mundi/icons/report"}}
+                        <span class="cm-stat-value">{{pagination.total}}</span>
+                        <span class="cm-stat-label">{{#match pagination.total 1}}Bericht{{else}}Berichte{{/match}}</span>
+                    </li>
+                {{/get}}
+                <li class="cm-stat" data-cm-stat="places" hidden>
+                    {{> "commentarii-mundi/icons/pin"}}
+                    <span class="cm-stat-value" data-cm-stat-value></span>
+                    <span class="cm-stat-label">Orte</span>
+                </li>
+                {{#get "posts" filter="tag:hash-commentarii-mundi+tag:{{slug}}" order="updated_at desc" limit="1" as |latest|}}
+                    {{> "commentarii-mundi/stat-updated"}}
+                {{/get}}
+            </ul>
+        </div>
+        <div class="cm-frame cm-situation-map" id="lagekarte">
+            {{#if feature_image}}
+                <a href="{{img_url feature_image}}" target="_blank" rel="noopener" aria-label="Lagekarte in voller Größe öffnen">
+                    <img
+                        srcset="{{img_url feature_image size="m" format="webp"}} 600w,
+                                {{img_url feature_image size="l" format="webp"}} 960w,
+                                {{img_url feature_image size="xl" format="webp"}} 1200w,
+                                {{img_url feature_image size="xxl" format="webp"}} 2000w"
+                        sizes="(max-width: 991px) 100vw, 810px"
+                        src="{{img_url feature_image size="xl"}}"
+                        alt="Lagekarte: {{name}}"
+                        width="1600"
+                        height="900"
+                        fetchpriority="high"
+                    >
+                </a>
+            {{else}}
+                {{> "commentarii-mundi/locator"}}
+            {{/if}}
+        </div>
+    </div>
+</header>

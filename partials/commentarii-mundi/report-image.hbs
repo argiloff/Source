@@ -1,0 +1,17 @@
+{{!-- The picture of a report in a list; a report without one gets its conflict's
+      country. Needs a post context. Parameters: sizes --}}
+<figure class="cm-report-image">
+    {{#if feature_image}}
+        <img
+            srcset="{{img_url feature_image size="s" format="webp"}} 320w,
+                    {{img_url feature_image size="m" format="webp"}} 600w,
+                    {{img_url feature_image size="l" format="webp"}} 960w"
+            sizes="{{sizes}}"
+            src="{{img_url feature_image size="m"}}"
+            alt="{{#if feature_image_alt}}{{feature_image_alt}}{{else}}{{title}}{{/if}}"
+            loading="lazy"
+        >
+    {{else}}
+        {{#primary_tag}}{{> "commentarii-mundi/locator"}}{{/primary_tag}}
+    {{/if}}
+</figure>

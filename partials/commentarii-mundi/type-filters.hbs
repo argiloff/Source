@@ -1,0 +1,9 @@
+{{!-- "Alle Berichte / Updates / Analysen" on a conflict page; filters the loaded reports. --}}
+<div class="cm-toolbar">
+    <div class="cm-filters" role="group" aria-label="Art der Berichte" data-cm-types hidden>
+        <button class="cm-filter is-active" type="button" data-cm-type-filter="" aria-pressed="true">Alle Berichte</button>
+        <button class="cm-filter" type="button" data-cm-type-filter="update" aria-pressed="false">Updates</button>
+        <button class="cm-filter" type="button" data-cm-type-filter="analyse" aria-pressed="false">Analysen</button>
+    </div>
+    {{> "commentarii-mundi/sort"}}
+</div>

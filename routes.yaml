@@ -70,18 +70,21 @@ collections:
     permalink: /commentarii-mundi/ukraine/{slug}/
     template: cm-conflict
     data: tag.ukraine
+    limit: 6
     filter: tag:hash-commentarii-mundi+tag:ukraine
 
   /commentarii-mundi/sudan/:
     permalink: /commentarii-mundi/sudan/{slug}/
     template: cm-conflict
     data: tag.sudan
+    limit: 6
     filter: tag:hash-commentarii-mundi+tag:sudan
 
   /commentarii-mundi/myanmar/:
     permalink: /commentarii-mundi/myanmar/{slug}/
     template: cm-conflict
     data: tag.myanmar
+    limit: 6
     filter: tag:hash-commentarii-mundi+tag:myanmar
 
   # Everything else — Historia Arcana's normal posts. MUST stay last: the first

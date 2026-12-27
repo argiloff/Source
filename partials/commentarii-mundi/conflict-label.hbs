@@ -1,15 +1,10 @@
 {{!--
-    Renders the conflict a report belongs to, e.g. "● UKRAINE".
+    "● RUSSLANDS KRIEG GEGEN DIE UKRAINE" on a report, in the colour of its rating.
+    Needs a post context.
 
-    Must be called from inside a post context.
-
-    Since the publication identifier is the INTERNAL tag #commentarii-mundi, and
-    Ghost's primary_tag is always the first PUBLIC tag, the conflict is the primary
-    tag by construction. No tag-order tolerance is needed: the internal tag can
-    never occupy the primary slot.
+    The conflict is the primary tag: #commentarii-mundi is internal, and Ghost's
+    primary_tag is the first public one.
 --}}
-{{#primary_tag}}
-    <span class="cm-report-conflict">
-        <span class="cm-status-dot" aria-hidden="true"></span>{{name}}
-    </span>
-{{/primary_tag}}
+{{#if primary_tag}}
+    <p class="cm-kicker {{#has tag="#ernst"}}is-serious{{else}}{{#has tag="#beobachtung"}}is-watch{{else}}is-critical{{/has}}{{/has}}"><span class="cm-status-dot" aria-hidden="true"></span>{{primary_tag.name}}</p>
+{{/if}}

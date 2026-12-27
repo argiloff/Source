@@ -1,0 +1,17 @@
+{{!--
+    "Betroffene Orte": reports per place. The OSINT app gives every report an internal
+    tag "#Ort: Kyjiw"; the JavaScript counts them and hides the panel without any.
+    Parameters: conflictSlug
+--}}
+<section class="cm-panel" data-cm-places hidden>
+    <h2 class="cm-panel-title">Betroffene Orte</h2>
+    <ul class="cm-bars" data-cm-place-list>
+        {{#get "posts" filter="tag:hash-commentarii-mundi+tag:{{conflictSlug}}" include="tags" limit="100" as |reports|}}
+            {{#foreach reports}}
+                {{#foreach tags visibility="internal"}}
+                    {{#match slug "~^" "hash-ort-"}}<li data-cm-place>{{name}}</li>{{/match}}
+                {{/foreach}}
+            {{/foreach}}
+        {{/get}}
+    </ul>
+</section>

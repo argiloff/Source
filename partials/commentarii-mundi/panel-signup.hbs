@@ -1,18 +1,18 @@
-{{!--
-    Commentarii Mundi newsletter panel.
-
-    Reuses Source's own {{> "email-subscription"}} form, so Ghost Portal handling,
-    loading/success/error states and validation all behave exactly as elsewhere on
-    the site. Only the surrounding presentation is Commentarii Mundi specific.
---}}
+{{!-- Newsletter. Same form as Source's email-subscription.hbs, with a German placeholder. --}}
 {{#if @site.members_enabled}}
     {{#unless @member}}
-        <section class="cm-panel cm-panel-invert">
-            <h2 class="cm-panel-invert-title is-title">Commentarii Mundi<br>updates erhalten</h2>
-            <p class="cm-panel-invert-text is-body">
-                Erhalten Sie die wichtigsten Updates zu globalen Konflikten direkt in Ihr Postfach.
-            </p>
-            {{> "email-subscription" email_field_id="cm-sidebar-email"}}
+        <section class="cm-panel is-signup">
+            <h2 class="cm-panel-title">Updates erhalten</h2>
+            <p>Die wichtigsten Updates zu globalen Konflikten direkt in Ihr Postfach.</p>
+            <form class="gh-form" data-members-form>
+                <input class="gh-form-input" id="cm-sidebar-email" name="email" type="email" placeholder="Ihre E-Mail-Adresse" aria-label="Ihre E-Mail-Adresse" required data-members-email>
+                <button class="gh-button" type="submit" aria-label="{{t "Subscribe"}}">
+                    <span><span>{{t "Subscribe"}}</span></span>
+                    {{> "icons/loader"}}
+                    <span>{{t "Email sent"}}</span>
+                </button>
+                <p data-members-error></p>
+            </form>
         </section>
     {{/unless}}
 {{/if}}

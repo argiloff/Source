@@ -1,0 +1,20 @@
+{{!--
+    "Chronologie" of a conflict page: its reports, newest first. The JavaScript folds
+    everything after the fourth entry behind the button. Parameters: conflictSlug
+--}}
+{{#get "posts" filter="tag:hash-commentarii-mundi+tag:{{conflictSlug}}" fields="id,title,url,slug,published_at" limit="30" as |entries|}}
+    {{#if entries}}
+        <section class="cm-panel" data-cm-timeline>
+            <h2 class="cm-panel-title">Chronologie</h2>
+            <ol class="cm-timeline">
+                {{#foreach entries}}
+                    <li>
+                        <time datetime="{{date published_at format="YYYY-MM-DD"}}">{{date published_at format="D. MMMM"}}</time>
+                        <a href="{{url}}">{{title}}</a>
+                    </li>
+                {{/foreach}}
+            </ol>
+            <button class="cm-text-button" type="button" data-cm-timeline-more hidden>Ganze Chronologie anzeigen</button>
+        </section>
+    {{/if}}
+{{/get}}

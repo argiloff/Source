@@ -1,40 +1,29 @@
 {{!--
-    The four hero statistics.
-
-    "Aktive Konflikte" and "Berichte" are counted from Ghost itself and are
-    server-rendered. The two Ghost cannot know — analysed sources and refresh
-    interval — are slots filled from window.COMMENTARII by the OSINT backend
-    (see docs/commentarii-mundi.md). They stay hidden until a value exists, so
-    the hero never shows a placeholder number.
+    The four hero figures. Conflicts, reports and the last change come from Ghost.
+    The sources are counted by the JavaScript from the source lists of the reports
+    on the page, hence "Aktuelle Quellen"; window.COMMENTARII.stats.sources wins.
 --}}
 <ul class="cm-stats">
-    {{#if @custom.commentarii_conflicts}}
-        {{#get "tags" filter="slug:[{{@custom.commentarii_conflicts}}]" limit="20" as |conflicts|}}
-            <li class="cm-stat">
-                {{> "commentarii-mundi/icons/globe"}}
-                <span class="cm-stat-value">{{conflicts.length}}</span>
-                <span class="cm-stat-label">Aktive Konflikte</span>
-            </li>
-        {{/get}}
-    {{/if}}
-
-    {{#get "posts" filter="tag:hash-commentarii-mundi" limit="1"}}
+    {{#get "tags" filter="slug:[{{@custom.commentarii_roster}}]" limit="20" as |conflicts|}}
+        <li class="cm-stat">
+            {{> "commentarii-mundi/icons/globe"}}
+            <span class="cm-stat-value">{{conflicts.length}}</span>
+            <span class="cm-stat-label">{{#match conflicts.length 1}}Konflikt{{else}}Konflikte{{/match}}</span>
+        </li>
+    {{/get}}
+    {{#get "posts" filter="tag:hash-commentarii-mundi" fields="id" limit="1"}}
         <li class="cm-stat">
             {{> "commentarii-mundi/icons/report"}}
             <span class="cm-stat-value">{{pagination.total}}</span>
-            <span class="cm-stat-label">Berichte gesamt</span>
+            <span class="cm-stat-label">{{#match pagination.total 1}}Bericht{{else}}Berichte{{/match}}</span>
         </li>
     {{/get}}
-
     <li class="cm-stat" data-cm-stat="sources" hidden>
         {{> "commentarii-mundi/icons/sources"}}
         <span class="cm-stat-value" data-cm-stat-value></span>
-        <span class="cm-stat-label">Quellen analysiert</span>
+        <span class="cm-stat-label">Aktuelle Quellen</span>
     </li>
-
-    <li class="cm-stat" data-cm-stat="interval" hidden>
-        {{> "commentarii-mundi/icons/clock"}}
-        <span class="cm-stat-value" data-cm-stat-value></span>
-        <span class="cm-stat-label">Aktualisierung</span>
-    </li>
+    {{#get "posts" filter="tag:hash-commentarii-mundi" order="updated_at desc" limit="1" as |latest|}}
+        {{> "commentarii-mundi/stat-updated"}}
+    {{/get}}
 </ul>

@@ -1,0 +1,12 @@
+{{!-- A related report under an article: picture on top. Needs a post context. --}}
+<article class="cm-tile" data-cm-report>
+    <a href="{{url}}">
+        {{> "commentarii-mundi/report-image" sizes="(max-width: 640px) 100vw, 400px"}}
+        <h3 class="cm-tile-title">{{title}}</h3>
+        <footer class="cm-report-meta">
+            <time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D. MMMM YYYY"}}</time>
+            {{> "commentarii-mundi/report-sources"}}
+            {{> "commentarii-mundi/access-badge"}}
+        </footer>
+    </a>
+</article>

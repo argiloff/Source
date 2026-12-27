@@ -1,0 +1,8 @@
+{{!-- "27. Dez. / Aktualisiert". Needs a {{#get "posts"}} context, newest change first. --}}
+{{#foreach posts}}
+    <li class="cm-stat">
+        {{> "commentarii-mundi/icons/clock"}}
+        <span class="cm-stat-value"><time datetime="{{date updated_at format="YYYY-MM-DD"}}">{{date updated_at format="D. MMM"}}</time></span>
+        <span class="cm-stat-label">Aktualisiert</span>
+    </li>
+{{/foreach}}

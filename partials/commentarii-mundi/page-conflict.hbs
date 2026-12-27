@@ -4,54 +4,34 @@
     {{#get}} does not resolve inline partials. Called with the route context.
 --}}
 {{#tag}}
-    {{> "commentarii-mundi/hero"
-        heroTitle=name
-        heroSubtitle="Konfliktüberblick"
-        heroText=description
-        mapScope=slug}}
+    {{> "commentarii-mundi/hero-conflict"}}
 {{/tag}}
 
 <main class="cm-main gh-outer">
-    <div class="cm-main-inner gh-inner">
-
-        {{#tag}}
-            {{> "commentarii-mundi/breadcrumb" conflictName=name}}
-            {{> "commentarii-mundi/filters" active=slug}}
-        {{/tag}}
-
+    <div class="gh-inner">
+        {{> "commentarii-mundi/type-filters"}}
         <div class="cm-layout">
-            <div class="cm-layout-primary">
-
-                {{#tag}}
-                    <div class="cm-conflict-headline">
-                        <h2 class="cm-conflict-headline-title is-title">Aktuelle Lage</h2>
-                        {{> "commentarii-mundi/conflict-severity" conflictSlug=slug}}
-                    </div>
-                {{/tag}}
-
+            <div>
                 {{#if posts}}
-                    <div class="cm-report-list gh-feed">
-                        {{#foreach posts}}
-                            {{> "commentarii-mundi/report-card" lazyLoad=true hideConflict=true}}
-                        {{/foreach}}
+                    <div class="cm-report-list" data-cm-reports>
+                        {{#foreach posts}}{{> "commentarii-mundi/report-card"}}{{/foreach}}
                     </div>
+                    <p class="cm-empty" data-cm-none hidden>Noch keine Berichte dieser Art.</p>
+                    {{> "commentarii-mundi/more"}}
                 {{else}}
-                    <p class="cm-empty is-body">
-                        Für diesen Konflikt liegen noch keine Berichte vor.
-                    </p>
+                    <p class="cm-empty">Für diesen Konflikt liegen noch keine Berichte vor.</p>
                 {{/if}}
-
-                {{#tag}}
-                    {{> "commentarii-mundi/timeline" conflictSlug=slug limit="8"}}
-                    {{> "commentarii-mundi/regions" conflictSlug=slug limit="24"}}
-                {{/tag}}
-
             </div>
-
-            {{> "commentarii-mundi/sidebar"}}
+            <aside class="cm-sidebar">
+                {{#tag}}
+                    {{> "commentarii-mundi/panel-timeline" conflictSlug=slug}}
+                    {{> "commentarii-mundi/panel-places" conflictSlug=slug}}
+                {{/tag}}
+                {{> "commentarii-mundi/panel-signup"}}
+            </aside>
         </div>
-
-        {{> "commentarii-mundi/section-conflicts" title="Weitere Konflikte"}}
-
+        {{#tag}}
+            {{> "commentarii-mundi/section-other-conflicts" conflictSlug=slug}}
+        {{/tag}}
     </div>
 </main>

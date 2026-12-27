@@ -1,0 +1,9 @@
+{{!--
+    "4 Quellen". Ghost has no field for it, so the JavaScript counts the source list
+    at the end of the report, which travels along in an inert <template>. A reader
+    without access gets neither. Needs a post context.
+--}}
+{{#if access}}
+    <span class="cm-report-sources" data-cm-sources hidden>{{> "commentarii-mundi/icons/report"}}<span data-cm-sources-value></span></span>
+    <template data-cm-report-text>{{content}}</template>
+{{/if}}

@@ -211,9 +211,10 @@
                 "default": true,
                 "group": "post"
             },
-            "commentarii_conflicts": {
+            "commentarii_roster": {
                 "type": "text",
-                "description": "Commentarii Mundi: comma-separated conflict tag slugs, e.g. ukraine,sudan,myanmar"
+                "default": "ukraine,sudan,myanmar",
+                "description": "Commentarii Mundi: conflict tag slugs, comma-separated. One without reports stays invisible."
             }
         }
     }

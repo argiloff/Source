@@ -1,0 +1,16 @@
+{{!-- The situation map of a conflict in a card. Needs a tag context. --}}
+<figure class="cm-report-image">
+    {{#if feature_image}}
+        <img
+            srcset="{{img_url feature_image size="s" format="webp"}} 320w,
+                    {{img_url feature_image size="m" format="webp"}} 600w,
+                    {{img_url feature_image size="l" format="webp"}} 960w"
+            sizes="(max-width: 640px) 100vw, 430px"
+            src="{{img_url feature_image size="m"}}"
+            alt="Lagekarte: {{name}}"
+            loading="lazy"
+        >
+    {{else}}
+        {{> "commentarii-mundi/locator"}}
+    {{/if}}
+</figure>
