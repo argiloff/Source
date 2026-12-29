@@ -5,7 +5,7 @@
 <div class="cm-toolbar">
     <nav class="cm-filters" aria-label="Konflikte">
         <a class="cm-filter is-active" href="{{@site.url}}/commentarii-mundi/" aria-current="page">Alle Updates</a>
-        {{#get "tags" filter="slug:[{{@custom.commentarii_roster}}]" include="count.posts" order="count.posts desc" limit="20" as |conflicts|}}
+        {{#get "tags" filter="slug:[{{@custom.commentarii_roster}}],codeinjection_head:~'commentarii-konflikt'" include="count.posts" order="count.posts desc" limit="20" as |conflicts|}}
             {{#foreach conflicts}}
                 <a class="cm-filter" href="{{> "commentarii-mundi/conflict-url"}}" title="{{name}}">{{> "commentarii-mundi/short-name"}}</a>
             {{/foreach}}

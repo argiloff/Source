@@ -1,5 +1,5 @@
 {{!-- "Konfliktübersichten" on the landing page. --}}
-{{#get "tags" filter="slug:[{{@custom.commentarii_roster}}]" include="count.posts" order="count.posts desc" limit="20" as |conflicts|}}
+{{#get "tags" filter="slug:[{{@custom.commentarii_roster}}],codeinjection_head:~'commentarii-konflikt'" include="count.posts" order="count.posts desc" limit="20" as |conflicts|}}
     {{#if conflicts}}
         <section class="cm-section">
             <div class="cm-section-head">

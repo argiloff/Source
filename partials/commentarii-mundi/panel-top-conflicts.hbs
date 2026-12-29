@@ -1,5 +1,5 @@
 {{!-- "Konflikte nach Berichten", each with the rating from its newest report. --}}
-{{#get "tags" filter="slug:[{{@custom.commentarii_roster}}]" include="count.posts" order="count.posts desc" limit="5" as |conflicts|}}
+{{#get "tags" filter="slug:[{{@custom.commentarii_roster}}],codeinjection_head:~'commentarii-konflikt'" include="count.posts" order="count.posts desc" limit="5" as |conflicts|}}
     {{#if conflicts}}
         <section class="cm-panel">
             <h2 class="cm-panel-title">Konflikte nach Berichten</h2>

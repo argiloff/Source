@@ -17,8 +17,9 @@
     var SEVERITY_COLORS = {critical: '#dc3427', serious: '#ef7215', watch: '#f2b705'};
     var UNRATED = '#8d4a2b';
 
-    /* Conflicts that are not one country. Every other conflict is found by its
-       address: "sudan" is the country whose German name is Sudan. */
+    /* The OSINT app names a conflict's countries on its tag. These are for tags
+       without that; every other one is found by its address: "sudan" is the
+       country whose German name is Sudan. */
     var AREAS = {
         'naher-osten': ['IL', 'PS', 'LB', 'SY'],
         gaza: ['PS'],
@@ -358,8 +359,10 @@
         return world.then(function (svg) { return document.importNode(svg, true); });
     }
 
-    function countriesOf(svg, slug) {
-        var area = AREAS[slug];
+    /* `marker` is the tag's <meta name="commentarii-konflikt" content="IL PS">. */
+    function countriesOf(svg, slug, marker) {
+        var named = /commentarii-konflikt" content="([A-Z ]+)"/.exec(marker || '');
+        var area = named ? named[1].split(' ') : AREAS[slug];
         return all('path', svg).filter(function (path) {
             return area ?
                 area.indexOf(path.getAttribute('data-c')) !== -1 :
@@ -456,7 +459,7 @@
             surface.querySelector('img').replaceWith(svg);
             var spots = [];
             all('[data-cm-plate]', surface).forEach(function (plate) {
-                var paths = countriesOf(svg, plate.getAttribute('data-cm-plate'));
+                var paths = countriesOf(svg, plate.getAttribute('data-cm-plate'), plate.getAttribute('data-cm-countries'));
                 // No such country: the plate has no place on the map, its page stays
                 // reachable through the pills and the cards.
                 if (!paths.length) return plate.remove();
@@ -476,7 +479,7 @@
             loadWorld(box.getAttribute('data-cm-world-src')).then(function (svg) {
                 box.textContent = '';
                 box.appendChild(svg);
-                var paths = countriesOf(svg, box.getAttribute('data-cm-locator'));
+                var paths = countriesOf(svg, box.getAttribute('data-cm-locator'), box.getAttribute('data-cm-countries'));
                 if (paths.length) {
                     paint(paths, '#a83222');
                     var b = boundsOf(paths);

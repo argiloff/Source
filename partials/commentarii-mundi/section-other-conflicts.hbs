@@ -1,5 +1,5 @@
 {{!-- "Weitere Konflikte" on a conflict page. Parameters: conflictSlug, the one to leave out --}}
-{{#get "tags" filter="slug:[{{@custom.commentarii_roster}}]+slug:-{{conflictSlug}}" include="count.posts" order="count.posts desc" limit="20" as |conflicts|}}
+{{#get "tags" filter="(slug:[{{@custom.commentarii_roster}}],codeinjection_head:~'commentarii-konflikt')+slug:-{{conflictSlug}}" include="count.posts" order="count.posts desc" limit="20" as |conflicts|}}
     {{#if conflicts}}
         <section class="cm-section">
             <h2 class="cm-section-title">Weitere Konflikte</h2>

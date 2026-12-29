@@ -94,10 +94,10 @@ server-rendered because it drives primary navigation.
 "commentarii_roster": "ukraine,sudan,myanmar"
 ```
 
-That is the default, so nothing has to be set by hand. It is a comma-separated list of
-Ghost tag slugs (**Ghost Admin → Design → Site-wide**); a conflict without reports stays
-invisible. It was called `commentarii_conflicts` before; the new name makes Ghost use
-the new default instead of an old saved value.
+That is the default, so nothing has to be set by hand. The roster only names conflicts whose
+tag is not marked yet: the OSINT app writes `<meta name="commentarii-konflikt" content="IL PS">`
+into the tag's code injection when it publishes a report, and every such tag is a conflict.
+A conflict without reports stays invisible.
 
 Everything else that is genuinely configuration lives on `window.COMMENTARII`, set in
 **Ghost Admin → Settings → Code injection → Site header** (or written there by the
@@ -142,7 +142,7 @@ Draft, scheduled and deleted all count as "off"; a members-only page counts as
 What the switch does **not** do: `routes.yaml` keeps owning the
 `/commentarii-mundi/…` URLs. Report permalinks therefore stay nested while switched
 off — they just render as normal articles. To move reports back to `/{slug}/`,
-upload routes without the conflict collections.
+upload routes without the reports collection.
 
 If the slug ever changes, update the filter in `post.hbs`, `cm-conflict.hbs`,
 `cm-region.hbs` and `cm-reports.hbs`.
@@ -168,41 +168,17 @@ The landing page needs **no** routing config — it is a Ghost page whose slug i
 Everything below it needs `routes.yaml`, uploaded in **Ghost Admin → Settings → Labs
 → Routes**. A maintained copy lives in the repository root.
 
-### Collections for conflicts, channels for regions
+### One collection for all reports
 
-A **collection** owns the permalinks of the posts it matches. That is exactly what
-the conflict level needs: reports must live at `/commentarii-mundi/ukraine/{slug}/`.
-The usual cost of a collection — moving posts off their existing URLs — is zero
-here, because Commentarii Mundi is new content with no published URLs to break.
-Historia Arcana's posts stay in the root collection, untouched.
+A **collection** owns the permalinks of its posts, and a post belongs to only one. All
+reports share the collection `/commentarii-mundi/berichte/`, whose permalink
+`/commentarii-mundi/{primary_tag}/{slug}/` puts each under its conflict: the first public
+tag, which the OSINT app always sets to the conflict.
 
-A post can belong to only **one** collection, which has three consequences:
-
-- conflict collections must be listed **before** the root `/` collection, since the
-  first match wins
-- a report tagged with two conflicts lands in whichever collection is listed first
-- regions cannot be collections — they would steal posts from their parent conflict
-
-So regions are **channels**, which own no permalinks and therefore never compete for
-posts. Because a channel route is explicit, it resolves ahead of the conflict
-collection's `{slug}` permalink pattern — which means a region slug must not collide
-with a report slug.
-
-`/commentarii-mundi/berichte/` is a channel for the same reason: those posts already
-belong to a conflict collection.
-
-```yaml
-collections:
-  /commentarii-mundi/ukraine/:
-    permalink: /commentarii-mundi/ukraine/{slug}/
-    template: cm-conflict
-    data: tag.ukraine
-    filter: tag:hash-commentarii-mundi+tag:ukraine
-  /:                        # must stay last
-    permalink: /{slug}/
-    template: index
-    filter: tag:-hash-commentarii-mundi   # keeps CM out of the blog index and /rss/
-```
+A conflict's page is its tag page, `/tag/{conflict}/`; `tag.hbs` shows the Commentarii Mundi
+layout for a marked tag. So a new conflict needs no routes. A **channel** with `data: tag.…`
+gives it a short address (`/commentarii-mundi/ukraine/`), and Ghost redirects the tag page
+there. Regions are channels as well.
 
 Ghost replaces its *entire* routing config with the uploaded file, so `routes.yaml`
 also restates the root collection and the taxonomies. Removing those blocks would
@@ -295,8 +271,8 @@ receives a sign-in link and switches the newsletter on in their account.
 - **World map (hub).** `cm-world.svg`, coloured by the JavaScript from each conflict's
   rating. Rebuild it with `python3 scripts/cm-world.py welt.json laender.json`; both files
   are in the OSINT app under `apps/web/public/karten`. A conflict whose address is a German
-  country name (`sudan`) is found by itself; any other (`naher-osten`) needs an entry in
-  `AREAS` at the top of `commentarii-mundi.js`.
+  country name (`sudan`) is found by itself; the others take their countries from the marker
+  on the tag (§2), or from `AREAS` at the top of `commentarii-mundi.js`.
 - **Situation map (conflict).** The feature image of the conflict's tag. The OSINT app
   draws it and sends it there. Without one, `locator.hbs` shows the country on the world map.
 - **Report picture.** The feature image, otherwise the same locator.
@@ -406,8 +382,7 @@ with empty data — which looks like a theme bug and is not one.
    text, if any, appears at the bottom of the hub; the masthead is fixed. Do not pick a template; Ghost resolves
    `page-commentarii-mundi.hbs` from the slug.
 5. **Check `commentarii_roster`** in Ghost Admin → Design → Site-wide.
-6. **Adjust and upload `routes.yaml`.** The conflict slugs in it are examples and must
-   match your real tags.
+6. **Upload `routes.yaml`.** Once; new conflicts do not change it.
 7. **Optional:** the `window.COMMENTARII` snippet from §2 in Code injection.
 
 `/commentarii-mundi/` is live once the page is published — the landing page needs no routing. The
@@ -429,13 +404,8 @@ queries. These only show up against real content:
 
 ## 11. Adding a conflict
 
-1. Create the Ghost tag (`ukraine`). Give it a **description** and a **feature image** —
-   the theme uses both on the conflict cards.
-2. Append its slug to `commentarii_roster` in Ghost Admin → Design.
-3. Add a **collection** block to `routes.yaml` (before the root `/` collection)
-   and re-upload it.
-4. Publish a report tagged `ukraine`, `#commentarii-mundi`, and a severity tag.
+Create it in the OSINT app, with its countries ("Länder auf der Lagekarte") and a rating, and
+publish a report. The app makes and marks the Ghost tag; world map, pills, cards, ranking and
+the page at `/tag/{slug}/` follow by themselves. Neither theme nor routes change.
 
-The conflict now appears in the filter pills, the Konfliktübersichten grid, the
-ranking and the Aktuelle Lage bars, with its own page at
-`/commentarii-mundi/ukraine/`.
+Optional: a description on the tag in Ghost, and a channel in `routes.yaml` for a short address.

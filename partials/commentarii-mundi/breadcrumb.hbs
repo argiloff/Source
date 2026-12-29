@@ -3,7 +3,7 @@
 
     Parameters, all optional:
     * conflictName — the conflict level
-    * conflictSlug — turns that level into a link, for a report below it
+    * conflictUrl — turns that level into a link, for a report below it
     * regionName, current — plain text for the deepest level
 --}}
 <nav class="cm-breadcrumb" aria-label="Brotkrumen-Navigation">
@@ -11,8 +11,8 @@
         <li><a href="{{@site.url}}/">{{@site.title}}</a></li>
         <li><a href="{{@site.url}}/commentarii-mundi/">Commentarii Mundi</a></li>
         {{#if conflictName}}
-            {{#if conflictSlug}}
-                <li><a class="is-current" href="{{@site.url}}/commentarii-mundi/{{conflictSlug}}/">{{conflictName}}</a></li>
+            {{#if conflictUrl}}
+                <li><a class="is-current" href="{{conflictUrl}}">{{conflictName}}</a></li>
             {{else}}
                 <li><span class="is-current" aria-current="page">{{conflictName}}</span></li>
             {{/if}}

@@ -1,22 +1,22 @@
 {{!< default}}
 {{!-- The tag above means: insert everything in this file into the body of the default.hbs template --}}
 
-<main class="gh-main gh-outer">
-
-    {{#tag}}
-        <section class="gh-archive{{#if feature_image}} has-image{{/if}}{{#if @custom.show_publication_info_sidebar}} has-sidebar{{/if}} gh-inner">
-            <div class="gh-archive-inner">
-                <header class="gh-archive-wrapper">
-                    <h1 class="gh-article-title is-title">{{name}}</h1>
-                    {{#if description}}
-                        <p class="gh-article-excerpt">{{description}}</p>
-                    {{/if}}
-                </header>
-                {{> "feature-image"}}
-            </div>
-        </section>
-    {{/tag}}
-
-    {{> "components/post-list" feed="archive" postFeedStyle=@custom.post_feed_style showTitle=false showSidebar=@custom.show_publication_info_sidebar}}
-
-</main>
+{{!-- Historia Arcana: this template is a router. A tag the OSINT app has marked as a
+     conflict is a Commentarii Mundi page, so a new conflict needs no entry in
+     routes.yaml. Every other tag renders the upstream archive, which lives in
+     partials/commentarii-mundi/archive-fallback.hbs; upstream changes belong there. --}}
+{{#tag}}
+    {{#get "tags" filter="slug:{{slug}}+(slug:[{{@custom.commentarii_roster}}],codeinjection_head:~'commentarii-konflikt')" limit="1" as |conflict|}}
+        {{#if conflict}}
+            {{#get "pages" filter="slug:commentarii-mundi" fields="id" limit="1" as |cmHome|}}
+                {{#if cmHome}}
+                    {{> "commentarii-mundi/page-conflict" @root}}
+                {{else}}
+                    {{> "commentarii-mundi/archive-fallback" @root}}
+                {{/if}}
+            {{/get}}
+        {{else}}
+            {{> "commentarii-mundi/archive-fallback" @root}}
+        {{/if}}
+    {{/get}}
+{{/tag}}

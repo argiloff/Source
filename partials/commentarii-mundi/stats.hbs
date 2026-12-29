@@ -4,7 +4,7 @@
     on the page, hence "Aktuelle Quellen"; window.COMMENTARII.stats.sources wins.
 --}}
 <ul class="cm-stats">
-    {{#get "tags" filter="slug:[{{@custom.commentarii_roster}}]" limit="20" as |conflicts|}}
+    {{#get "tags" filter="slug:[{{@custom.commentarii_roster}}],codeinjection_head:~'commentarii-konflikt'" limit="20" as |conflicts|}}
         <li class="cm-stat">
             {{> "commentarii-mundi/icons/globe"}}
             <span class="cm-stat-value">{{conflicts.length}}</span>

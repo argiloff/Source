@@ -11,10 +11,10 @@
     <h2 class="cm-frame-title">Konfliktkarte – Aktuelle Lage</h2>
     <div class="cm-world-surface" data-cm-world="{{asset "images/cm-world.svg"}}">
         <img src="{{asset "images/cm-world.svg"}}" alt="" width="1000" height="430">
-        {{#get "tags" filter="slug:[{{@custom.commentarii_roster}}]" include="count.posts" order="count.posts desc" limit="20" as |conflicts|}}
+        {{#get "tags" filter="slug:[{{@custom.commentarii_roster}}],codeinjection_head:~'commentarii-konflikt'" include="count.posts" order="count.posts desc" limit="20" as |conflicts|}}
             <ul class="cm-plates">
                 {{#foreach conflicts}}
-                    <li class="cm-plate" data-cm-plate="{{slug}}">
+                    <li class="cm-plate" data-cm-plate="{{slug}}" data-cm-countries="{{codeinjection_head}}">
                         <a href="{{> "commentarii-mundi/conflict-url"}}">
                             <strong>{{> "commentarii-mundi/short-name"}}</strong>
                             <span>{{count.posts}} {{#match count.posts 1}}Bericht{{else}}Berichte{{/match}}</span>
@@ -31,9 +31,9 @@
             <li><span class="cm-status-dot is-serious" aria-hidden="true"></span>Ernst</li>
             <li><span class="cm-status-dot is-watch" aria-hidden="true"></span>Beobachtung</li>
         </ul>
-        {{#get "tags" filter="slug:[{{@custom.commentarii_roster}}]" include="count.posts" order="count.posts desc" limit="1" as |busiest|}}
+        {{#get "tags" filter="slug:[{{@custom.commentarii_roster}}],codeinjection_head:~'commentarii-konflikt'" include="count.posts" order="count.posts desc" limit="1" as |busiest|}}
             {{#foreach busiest}}
-                <a class="cm-button is-invert is-small" href="{{> "commentarii-mundi/conflict-url"}}"><span>Zur <span class="cm-short" data-cm-short>{{slug}}</span>-Karte</span> {{> "icons/arrow"}}</a>
+                <a class="cm-button is-invert is-small" href="{{> "commentarii-mundi/conflict-url"}}"><span>Karte: <span class="cm-short" data-cm-short>{{slug}}</span></span> {{> "icons/arrow"}}</a>
             {{/foreach}}
         {{/get}}
     </div>
